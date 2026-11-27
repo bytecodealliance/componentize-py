@@ -107,7 +107,7 @@ world init-sync {
 world init-async {
     use types.{symbols};
 
-    import wasi:cli/environment@0.2.0;
+    import wasi:cli/environment@0.3.0;
     
     export init: async func(app-name: string, symbols: symbols, stub-wasi: bool) -> result<_, string>;
 }
