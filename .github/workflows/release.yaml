@@ -120,7 +120,7 @@ jobs:
           args: --release --out dist --features pyo3
           manylinux: 2_28
           before-script-linux: |
-            rustup target add wasm32-wasip2
+            rustup target add wasm32-wasip2 wasm32-wasip3
 
       - name: Set up cross-compiled linux aarch64 build
         if: matrix.config.target == 'aarch64-unknown-linux-gnu'
