@@ -89,3 +89,6 @@ package.edition = "2024"
 package.license = "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
 package.repository = "https://github.com/bytecodealliance/componentize-py"
 members = ["runtime", "test-generator"]
+
+[patch.crates-io]
+component-init-transform = { git = "https://github.com/Kinfe123/component-init", branch = "deterministic-instrumentation" }
