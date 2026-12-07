@@ -195,6 +195,11 @@ fn test_cli_example(
     if threading {
         command.arg("-Wcomponent-model-threading");
     }
+    if world.ends_with("@0.2.0") {
+        // A WASIp2 component should run on hosts that don't support the
+        // component model async feature.
+        command.arg("-Wcomponent-model-async=n");
+    }
     command.arg("cli.wasm");
     command.assert().success().stdout(stdout);
 

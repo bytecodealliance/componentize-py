@@ -557,6 +557,8 @@ dependencies = [
  "once_cell",
  "pyo3",
  "wit-bindgen",
+ "wit-bindgen-core",
+ "wit-bindgen-rust",
  "wit-dylib-ffi",
 ]
 
@@ -4680,9 +4682,6 @@ name = "wit-bindgen"
 version = "0.61.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e473fd0095479f9689ac7d2a52c427cc96bb2b973ace50238dfcc1ab1cd52d93"
-dependencies = [
- "wit-bindgen-rust-macro",
-]
 
 [[package]]
 name = "wit-bindgen-core"
@@ -4709,21 +4708,6 @@ dependencies = [
  "wasm-metadata 0.258.3",
  "wit-bindgen-core",
  "wit-component 0.258.3",
-]
-
-[[package]]
-name = "wit-bindgen-rust-macro"
-version = "0.61.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "59283a01aec94f60f92ada22ffe182a5cea8acfce43be3be688de8d52df55312"
-dependencies = [
- "anyhow",
- "prettyplease",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
- "wit-bindgen-core",
- "wit-bindgen-rust",
 ]
 
 [[package]]
