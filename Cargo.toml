@@ -91,4 +91,4 @@ package.repository = "https://github.com/bytecodealliance/componentize-py"
 members = ["runtime", "test-generator"]
 
 [patch.crates-io]
-component-init-transform = { git = "https://github.com/Kinfe123/component-init", branch = "deterministic-instrumentation" }
+component-init-transform = { git = "https://github.com/dicej/component-init", rev = "842f9ef2de08d97d6fdc68279f299ff95f050275" }
