@@ -93,16 +93,6 @@ fn stubs_for_clippy(out_dir: &Path) -> Result<()> {
         }
     }
 
-    let adapters = ["wasi_snapshot_preview1.reactor.wasm.zst"];
-
-    for file in adapters {
-        let path = out_dir.join(file);
-
-        if !path.exists() {
-            Encoder::new(File::create(path)?, ZSTD_COMPRESSION_LEVEL)?.do_finish()?;
-        }
-    }
-
     let tarballs = ["python-lib.tar.zst", "bundled.tar.zst"];
 
     for file in tarballs {
@@ -264,13 +254,6 @@ fn package_all_the_things(out_dir: &Path) -> Result<()> {
     } else {
         bail!("no such directory: {}", path.display())
     }
-
-    compress(
-        &repo_dir.join("adapters/ab5a4484"),
-        "wasi_snapshot_preview1.reactor.wasm",
-        out_dir,
-        false,
-    )?;
 
     Ok(())
 }

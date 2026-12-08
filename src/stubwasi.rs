@@ -46,7 +46,7 @@ pub fn link_stub_modules(libraries: Vec<Library>) -> Result<LinkedStubModules, E
     // `wit_component::Linker`'s implementation changes.  Can we make it more
     // robust?
 
-    let old_adapter_count = 1;
+    let old_adapter_count = 0;
     let new_adapter_count = u32::try_from(wasi_imports.len())?;
     assert!(new_adapter_count >= old_adapter_count);
 
@@ -57,8 +57,8 @@ pub fn link_stub_modules(libraries: Vec<Library>) -> Result<LinkedStubModules, E
                 // `main` module
                 0
             } else if index <= new_adapter_count {
-                // adapter module
-                old_adapter_count
+                // stub adapter module (no stage-1 memory or globals)
+                u32::MAX
             } else {
                 // one of the other kinds of module
                 index + old_adapter_count - new_adapter_count

@@ -211,8 +211,9 @@ pub struct Componentize {
     ///
     /// By default, `componentize-py` will choose the native target
     /// automatically based on whether any of the target worlds use Component
-    /// Model async features.  If so, `wasm32-wasip3` will be used; otherwise
-    /// `wasm32-wasip2` will be used.  This option overrides that selection.
+    /// Model async features and/or import or export WASIp3 interfaces.  If so,
+    /// `wasm32-wasip3` will be used; otherwise `wasm32-wasip2` will be used.
+    /// This option overrides that selection.
     ///
     /// A value of `wasm32-wasip3-threads` is also currently accepted, in which
     /// case the Component Model cooperative multithreading feature will be
