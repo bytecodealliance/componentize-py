@@ -494,8 +494,9 @@ dependencies = [
 
 [[package]]
 name = "component-init-transform"
-version = "0.3.1"
-source = "git+https://github.com/dicej/component-init?rev=842f9ef2de08d97d6fdc68279f299ff95f050275#842f9ef2de08d97d6fdc68279f299ff95f050275"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f0f095d5b3647c504e8e564119934ecc6beb9ad95e6efaab3b254b18435c0676"
 dependencies = [
  "anyhow",
  "async-trait",
