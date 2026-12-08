@@ -1226,23 +1226,6 @@ impl Guest for MyExports {
 fn init_and_reset(app_name: String, symbols: Symbols, stub_wasi: bool) -> Result<(), String> {
     let result = do_init(app_name, symbols, stub_wasi);
 
-    // This tells the WASI Preview 1 component adapter to reset its state.
-    // In particular, we want it to forget about any open handles and
-    // re-request the stdio handles at runtime since we'll be running under
-    // a brand new host.
-    #[cfg(not(feature = "async"))]
-    {
-        #[link(wasm_import_module = "wasi_snapshot_preview1")]
-        unsafe extern "C" {
-            #[link_name = "reset_adapter_state"]
-            fn reset_adapter_state();
-        }
-
-        unsafe {
-            reset_adapter_state();
-        }
-    }
-
     // This tells wasi-libc to reset its preopen state, forcing
     // re-initialization at runtime.
     #[link(wasm_import_module = "env")]

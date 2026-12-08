@@ -902,10 +902,10 @@ impl ComponentGenerator<'_> {
             &stream_and_future_indexes,
         )?;
 
-        let component = link::link_libraries(&libraries, target)?;
+        let component = link::link_libraries(&libraries)?;
 
         let stubbed_component = if self.stub_wasi {
-            stubwasi::link_stub_modules(libraries, target)?
+            stubwasi::link_stub_modules(libraries)?
         } else {
             None
         };
