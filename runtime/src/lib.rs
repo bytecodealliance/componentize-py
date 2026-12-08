@@ -11,8 +11,9 @@
 use {
     anyhow::{Error, Result},
     bindings::{
-        exports::exports::{
-            self as exp, Constructor, FunctionExportKind, Guest, OptionKind, ResultRecord,
+        Guest,
+        componentize_py::init::types::{
+            self as init_types, Constructor, FunctionExportKind, OptionKind, ResultRecord,
             ReturnStyle, Static, Symbols,
         },
         wasi::cli0_2_0::environment,
@@ -43,8 +44,16 @@ use {
 };
 
 mod bindings {
+    #[cfg(feature = "async")]
     wit_bindgen::generate!({
-        world: "init",
+        world: "init-async",
+        path: "../wit",
+        generate_all,
+    });
+
+    #[cfg(not(feature = "async"))]
+    wit_bindgen::generate!({
+        world: "init-sync",
         path: "../wit",
         generate_all,
     });
@@ -946,7 +955,10 @@ fn do_init(app_name: String, symbols: Symbols, stub_wasi: bool) -> Result<(), St
                     .map(|export| {
                         Ok(Export {
                             kind: match &export.kind {
-                                FunctionExportKind::Freestanding(exp::Function { scope, name }) => {
+                                FunctionExportKind::Freestanding(init_types::Function {
+                                    scope,
+                                    name,
+                                }) => {
                                     let instance = if let Some(instance) = instances.get(scope) {
                                         instance.clone_ref(py)
                                     } else {
@@ -1190,34 +1202,44 @@ fn do_init(app_name: String, symbols: Symbols, stub_wasi: bool) -> Result<(), St
 struct MyExports;
 
 impl Guest for MyExports {
+    #[cfg(feature = "async")]
     async fn init(app_name: String, symbols: Symbols, stub_wasi: bool) -> Result<(), String> {
-        let result = do_init(app_name, symbols, stub_wasi);
-
-        // This tells the WASI Preview 1 component adapter to reset its state.
-        // In particular, we want it to forget about any open handles and
-        // re-request the stdio handles at runtime since we'll be running under
-        // a brand new host.
-        #[link(wasm_import_module = "wasi_snapshot_preview1")]
-        unsafe extern "C" {
-            #[link_name = "reset_adapter_state"]
-            fn reset_adapter_state();
-        }
-
-        // This tells wasi-libc to reset its preopen state, forcing
-        // re-initialization at runtime.
-        #[link(wasm_import_module = "env")]
-        unsafe extern "C" {
-            #[link_name = "__wasilibc_reset_preopens"]
-            fn wasilibc_reset_preopens();
-        }
-
-        unsafe {
-            reset_adapter_state();
-            wasilibc_reset_preopens();
-        }
-
-        result
+        init_and_reset(app_name, symbols, stub_wasi)
     }
+
+    #[cfg(not(feature = "async"))]
+    fn init(app_name: String, symbols: Symbols, stub_wasi: bool) -> Result<(), String> {
+        init_and_reset(app_name, symbols, stub_wasi)
+    }
+}
+
+fn init_and_reset(app_name: String, symbols: Symbols, stub_wasi: bool) -> Result<(), String> {
+    let result = do_init(app_name, symbols, stub_wasi);
+
+    // This tells the WASI Preview 1 component adapter to reset its state.
+    // In particular, we want it to forget about any open handles and
+    // re-request the stdio handles at runtime since we'll be running under
+    // a brand new host.
+    #[link(wasm_import_module = "wasi_snapshot_preview1")]
+    unsafe extern "C" {
+        #[link_name = "reset_adapter_state"]
+        fn reset_adapter_state();
+    }
+
+    // This tells wasi-libc to reset its preopen state, forcing
+    // re-initialization at runtime.
+    #[link(wasm_import_module = "env")]
+    unsafe extern "C" {
+        #[link_name = "__wasilibc_reset_preopens"]
+        fn wasilibc_reset_preopens();
+    }
+
+    unsafe {
+        reset_adapter_state();
+        wasilibc_reset_preopens();
+    }
+
+    result
 }
 
 struct MyInterpreter;

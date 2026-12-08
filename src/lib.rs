@@ -58,7 +58,7 @@ static DEFAULT_BINDINGS_MODULE: &str = "wit";
 
 wasmtime::component::bindgen!({
     path: "wit",
-    world: "init",
+    world: "init-async",
     exports: { default: async },
 });
 
@@ -1073,9 +1073,9 @@ impl ComponentGenerator<'_> {
                         add_wasi_and_stubs(&resolve, &all_worlds, &mut linker)?;
                     }
 
-                    let pre = InitPre::new(linker.instantiate_pre(component)?)?;
+                    let pre = InitAsyncPre::new(linker.instantiate_pre(component)?)?;
                     let instance = pre.instance_pre.instantiate_async(&mut store).await?;
-                    let guest = pre.indices.interface0.load(&mut store, &instance)?;
+                    let guest = pre.indices.load(&mut store, &instance)?;
 
                     store
                         .run_concurrent(async |store| {
