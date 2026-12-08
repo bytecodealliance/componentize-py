@@ -22,7 +22,7 @@ use {
     tar::Archive,
     wasm_encoder::{CustomSection, Section as _},
     wasmtime::{
-        Config, Engine, Store,
+        Cache, Config, Engine, Store,
         component::{Component, Instance, Linker, ResourceTable, ResourceType},
     },
     wasmtime_wasi::{
@@ -1039,6 +1039,13 @@ impl ComponentGenerator<'_> {
         config.wasm_component_model_async(true);
         config.wasm_component_model_map(true);
         config.wasm_component_model_threading(true);
+        // Reuse compiled code across builds, as the `wasmtime` CLI does, with
+        // settings from Wasmtime's config file when there is one. The component
+        // compiled here holds the interpreter and runtime, which most of an
+        // app's builds share, so a hit skips most of a build's work.
+        if let Ok(cache) = Cache::from_file(None) {
+            config.cache(Some(cache));
+        }
 
         let engine = Engine::new(&config)?;
 
