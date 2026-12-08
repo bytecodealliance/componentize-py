@@ -1,8 +1,8 @@
 use {
     crate::{
-        exports::exports::{
-            self, Case, Constructor, Function, FunctionExport, FunctionExportKind, ReturnStyle,
-            Static, Symbols,
+        componentize_py::init::types::{
+            self as init_types, Case, Constructor, Function, FunctionExport, FunctionExportKind,
+            ReturnStyle, Static, Symbols,
         },
         util::Types as _,
     },
@@ -727,14 +727,14 @@ impl<'a> Summary<'a> {
         id: TypeId,
         bindings_module: &str,
         reverse_cloned_interfaces: &HashMap<InterfaceId, InterfaceId>,
-    ) -> exports::Resource {
+    ) -> init_types::Resource {
         let ty = &self.resolve.types[id];
         assert!(matches!(ty.kind, TypeDefKind::Resource));
         let (package, name) = self
             .package_and_name(id, ty, bindings_module, reverse_cloned_interfaces)
             .unwrap();
 
-        exports::Resource { package, name }
+        init_types::Resource { package, name }
     }
 
     fn summarize_record(
@@ -742,7 +742,7 @@ impl<'a> Summary<'a> {
         id: TypeId,
         bindings_module: &str,
         reverse_cloned_interfaces: &HashMap<InterfaceId, InterfaceId>,
-    ) -> exports::Record {
+    ) -> init_types::Record {
         let ty = &self.resolve.types[id];
         let TypeDefKind::Record(record) = &ty.kind else {
             unreachable!()
@@ -751,7 +751,7 @@ impl<'a> Summary<'a> {
             .package_and_name(id, ty, bindings_module, reverse_cloned_interfaces)
             .unwrap();
 
-        exports::Record {
+        init_types::Record {
             package,
             name,
             fields: record
@@ -767,7 +767,7 @@ impl<'a> Summary<'a> {
         id: TypeId,
         bindings_module: &str,
         reverse_cloned_interfaces: &HashMap<InterfaceId, InterfaceId>,
-    ) -> exports::Flags {
+    ) -> init_types::Flags {
         let ty = &self.resolve.types[id];
         let TypeDefKind::Flags(flags) = &ty.kind else {
             unreachable!()
@@ -776,7 +776,7 @@ impl<'a> Summary<'a> {
             .package_and_name(id, ty, bindings_module, reverse_cloned_interfaces)
             .unwrap();
 
-        exports::Flags {
+        init_types::Flags {
             package,
             name,
             u32_count: flags.repr().count().try_into().unwrap(),
@@ -788,7 +788,7 @@ impl<'a> Summary<'a> {
         id: TypeId,
         bindings_module: &str,
         reverse_cloned_interfaces: &HashMap<InterfaceId, InterfaceId>,
-    ) -> exports::Variant {
+    ) -> init_types::Variant {
         let ty = &self.resolve.types[id];
         let TypeDefKind::Variant(variant) = &ty.kind else {
             unreachable!()
@@ -806,7 +806,7 @@ impl<'a> Summary<'a> {
             })
             .collect();
 
-        exports::Variant {
+        init_types::Variant {
             package,
             name,
             cases,
@@ -818,7 +818,7 @@ impl<'a> Summary<'a> {
         id: TypeId,
         bindings_module: &str,
         reverse_cloned_interfaces: &HashMap<InterfaceId, InterfaceId>,
-    ) -> exports::Enum {
+    ) -> init_types::Enum {
         let ty = &self.resolve.types[id];
         let TypeDefKind::Enum(enum_) = &ty.kind else {
             unreachable!()
@@ -827,41 +827,41 @@ impl<'a> Summary<'a> {
             .package_and_name(id, ty, bindings_module, reverse_cloned_interfaces)
             .unwrap();
 
-        exports::Enum {
+        init_types::Enum {
             package,
             name,
             count: enum_.cases.len().try_into().unwrap(),
         }
     }
 
-    fn summarize_tuple(&self, id: TypeId) -> exports::Tuple {
+    fn summarize_tuple(&self, id: TypeId) -> init_types::Tuple {
         let TypeDefKind::Tuple(tuple) = &self.resolve.types[id].kind else {
             unreachable!()
         };
 
-        exports::Tuple {
+        init_types::Tuple {
             count: tuple.types.len().try_into().unwrap(),
         }
     }
 
-    fn summarize_option(&self, id: TypeId) -> exports::OptionKind {
+    fn summarize_option(&self, id: TypeId) -> init_types::OptionKind {
         let TypeDefKind::Option(some) = &self.resolve.types[id].kind else {
             unreachable!()
         };
 
         if is_option(self.resolve, *some) {
-            exports::OptionKind::Nesting
+            init_types::OptionKind::Nesting
         } else {
-            exports::OptionKind::NonNesting
+            init_types::OptionKind::NonNesting
         }
     }
 
-    fn summarize_result(&self, id: TypeId) -> exports::ResultRecord {
+    fn summarize_result(&self, id: TypeId) -> init_types::ResultRecord {
         let TypeDefKind::Result(result) = &self.resolve.types[id].kind else {
             unreachable!()
         };
 
-        exports::ResultRecord {
+        init_types::ResultRecord {
             has_ok: result.ok.is_some(),
             has_err: result.err.is_some(),
         }

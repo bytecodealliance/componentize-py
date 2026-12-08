@@ -1,103 +1,113 @@
 package componentize-py:init;
 
-world init {
+interface types {
+    // `scope`: registry key -- interface name, bindings module for
+    // world-level exports, or `<scope>#<resource>` for a resource.
+    record function {
+        scope: string,
+        name: string
+    }
+
+    record %constructor {
+        scope: string
+    }
+
+    record %static {
+        scope: string,
+        name: string
+    }
+
+    variant function-export-kind {
+        freestanding(function),
+        %constructor(%constructor),
+        %method(string),
+        %static(%static)
+    }
+
+    variant return-style {
+        none,
+        normal,
+        %result,
+    }
+
+    record function-export {
+       kind: function-export-kind,
+       return-style: return-style
+    }
+
+    record %resource {
+        %package: string,
+        name: string
+    }
+
+    record %record {
+        %package: string,
+        name: string,
+        fields: list<string>
+    }
+
+    record %flags {
+        %package: string,
+        name: string,
+        u32-count: u32
+    }
+
+    record %tuple {
+        count: u32
+    }
+
+    record case {
+        name: string,
+        has-payload: bool
+    }
+
+    record %variant {
+        %package: string,
+        name: string,
+        cases: list<case>
+    }
+
+    record %enum {
+        %package: string,
+        name: string,
+        count: u32
+    }
+
+    enum option-kind {
+        non-nesting,
+        nesting
+    }
+
+    record result-record {
+        has-ok: bool,
+        has-err: bool,
+    }
+
+    record symbols {
+        exports: list<function-export>,
+        resources: list<%resource>,
+        records: list<%record>,
+        %flags: list<%flags>,
+        tuples: list<%tuple>,
+        variants: list<%variant>,
+        enums: list<%enum>,
+        options: list<option-kind>,
+        results: list<result-record>,
+    }
+}
+
+world init-sync {
+    use types.{symbols};
+
     import wasi:cli/environment@0.2.0;
     
-    export exports: interface {
-        // `scope`: registry key -- interface name, bindings module for
-        // world-level exports, or `<scope>#<resource>` for a resource.
-        record function {
-            scope: string,
-            name: string
-        }
+    export init: func(app-name: string, symbols: symbols, stub-wasi: bool) -> result<_, string>;
+}
 
-        record %constructor {
-            scope: string
-        }
+world init-async {
+    use types.{symbols};
 
-        record %static {
-            scope: string,
-            name: string
-        }
-
-        variant function-export-kind {
-            freestanding(function),
-            %constructor(%constructor),
-            %method(string),
-            %static(%static)
-        }
-
-        variant return-style {
-            none,
-            normal,
-            %result,
-        }
-
-        record function-export {
-           kind: function-export-kind,
-           return-style: return-style
-        }
-
-        record %resource {
-            %package: string,
-            name: string
-        }
-
-        record %record {
-            %package: string,
-            name: string,
-            fields: list<string>
-        }
-
-        record %flags {
-            %package: string,
-            name: string,
-            u32-count: u32
-        }
-
-        record %tuple {
-            count: u32
-        }
-
-        record case {
-            name: string,
-            has-payload: bool
-        }
-
-        record %variant {
-            %package: string,
-            name: string,
-            cases: list<case>
-        }
-
-        record %enum {
-            %package: string,
-            name: string,
-            count: u32
-        }
-
-        enum option-kind {
-            non-nesting,
-            nesting
-        }
-
-        record result-record {
-            has-ok: bool,
-            has-err: bool,
-        }
-
-        record symbols {
-            exports: list<function-export>,
-            resources: list<%resource>,
-            records: list<%record>,
-            %flags: list<%flags>,
-            tuples: list<%tuple>,
-            variants: list<%variant>,
-            enums: list<%enum>,
-            options: list<option-kind>,
-            results: list<result-record>,
-        }
-
-        init: async func(app-name: string, symbols: symbols, stub-wasi: bool) -> result<_, string>;
-    }
+    import wasi:cli/environment@0.2.0;
+    
+    export init: async func(app-name: string, symbols: symbols, stub-wasi: bool) -> result<_, string>;
 }
