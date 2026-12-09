@@ -12,6 +12,7 @@ within a guest component.
 
 * `wasmtime` 38.0.0 or later
 * `componentize-py` 0.25.0
+* A clone of the `componentize-py` Git repo, with the v0.25.0 tag checked out
 * `NumPy`, built for WASI
 
 Note that we use an unofficial build of NumPy since the upstream project does
@@ -24,6 +25,8 @@ https://github.com/bytecodealliance/wasmtime/releases/tag/v38.0.0.
 ```
 cargo install --version 38.0.0 wasmtime-cli
 pip install componentize-py==0.25.0
+git clone -b v0.25.0 https://github.com/bytecodealliance/componentize-py
+cd componentize-py/examples/matrix-math
 curl -OL https://github.com/dicej/wasi-wheels/releases/download/v0.0.3/numpy-wasi.tar.gz
 tar xf numpy-wasi.tar.gz
 ```
