@@ -8,10 +8,13 @@ sandboxed Python code snippets from within a Python app.
 ## Prerequisites
 
 * `wasmtime-py` 48.0.0
-* `componentize-py` 0.25.0
+* `componentize-py` 0.26.0
+* A clone of the `componentize-py` Git repo, with the v0.26.0 tag checked out
 
 ```
-pip install componentize-py==0.25.0 wasmtime==48.0.0
+pip install componentize-py==0.26.0 wasmtime==48.0.0
+git clone -b v0.26.0 https://github.com/bytecodealliance/componentize-py
+cd componentize-py/examples/sandbox
 ```
 
 ## Running the demo
