@@ -508,7 +508,7 @@ dependencies = [
 
 [[package]]
 name = "componentize-py"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -550,7 +550,7 @@ dependencies = [
 
 [[package]]
 name = "componentize-py-runtime"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "anyhow",
  "num-bigint",
@@ -562,7 +562,7 @@ dependencies = [
 
 [[package]]
 name = "componentize-py-test-generator"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "anyhow",
  "getrandom 0.2.17",
