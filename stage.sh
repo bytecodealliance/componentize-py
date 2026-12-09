@@ -8,7 +8,11 @@
 
 cargo clean
 cargo build --release
-mkdir -p target/staged
+mkdir -p target/staged/wasip2/threads target/staged/wasip3/threads
 cp -a Cargo.toml Cargo.lock CONTRIBUTING.md examples LICENSE README.md runtime src tests test-generator wit target/staged/
 cp alt-build.rs target/staged/build.rs
-cp $(find target/release/build -name '*.zst') target/staged/
+cp $(find target/release/build -path '*/out/*.tar.zst') target/staged/
+cp $(find target/release/build -path '*/out/wasip2/lib*.so.zst') target/staged/wasip2/
+cp $(find target/release/build -path '*/out/wasip2/threads/lib*.so.zst') target/staged/wasip2/threads/
+cp $(find target/release/build -path '*/out/wasip3/lib*.so.zst') target/staged/wasip3/
+cp $(find target/release/build -path '*/out/wasip3/threads/lib*.so.zst') target/staged/wasip3/threads/

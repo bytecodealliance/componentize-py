@@ -11,31 +11,53 @@
 
 use std::{env, fs, path::PathBuf};
 
+static TARGETS: &[&str] = &["wasip2", "wasip3"];
+
 fn main() {
     let repo_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").unwrap());
 
-    let files = [
-        "bundled.tar.zst",
+    let libraries = [
         "libc++.so.zst",
         "libc++abi.so.zst",
+        "libunwind.so.zst",
         "libc.so.zst",
-        "libcomponentize_py_runtime_async.so.zst",
-        "libcomponentize_py_runtime_sync.so.zst",
+        "threads/libc.so.zst",
+        "libcomponentize_py_runtime.so.zst",
         "libpython3.15.so.zst",
         "libwasi-emulated-getpid.so.zst",
         "libwasi-emulated-mman.so.zst",
         "libwasi-emulated-process-clocks.so.zst",
         "libwasi-emulated-signal.so.zst",
-        "python-lib.tar.zst",
-        "wasi_snapshot_preview1.reactor.wasm.zst",
     ];
 
-    for file in files {
-        fs::copy(repo_dir.join(file), out_dir.join(file)).unwrap();
+    for file in libraries {
+        for target in TARGETS {
+            copy(
+                repo_dir.join(target).join(file),
+                out_dir.join(target).join(file),
+            );
+        }
+    }
+
+    let tarballs = ["bundled.tar.zst", "python-lib.tar.zst"];
+
+    for file in tarballs {
+        copy(repo_dir.join(file), out_dir.join(file));
     }
 
     // TODO: how can we detect `cargo test` and only run this in that case (or
     // more specifically, run it so it generates an empty file)?
     componentize_py_test_generator::generate().unwrap()
+}
+
+fn copy(src: PathBuf, dst: PathBuf) -> u64 {
+    fs::create_dir_all(dst.parent().unwrap()).unwrap();
+    fs::copy(&src, &dst).unwrap_or_else(|e| {
+        panic!(
+            "unable to copy `{}` to `{}`: {e:?}",
+            src.display(),
+            dst.display()
+        )
+    })
 }
