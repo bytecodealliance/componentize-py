@@ -14,6 +14,11 @@ use fs_extra::dir::CopyOptions;
 use predicates::prelude::predicate;
 use tar::Archive;
 
+// As of WASI-SDK 35, the `wasm32-wasip3` libc uses cooperative threads (and
+// thus context slot 1 for TLS) even for single-threaded programs, so hosts must
+// enable the component model threading feature to run WASIp3 components.
+const WASIP3_THREADING_FLAG: &str = "-Wcomponent-model-threading";
+
 fn write_test_registry(directory: &Path, package: &str, wit: &str) -> anyhow::Result<PathBuf> {
     let (namespace, name) = package.split_once(':').unwrap();
     let mut resolve = wit_parser::Resolve::new();
@@ -131,12 +136,12 @@ fn remote_intersector_preserves_local_default_target() -> anyhow::Result<()> {
 
 #[test]
 fn cli_example() -> anyhow::Result<()> {
-    test_cli_example("cli", "wasi:cli/command@0.2.0", "Hello, world!\n", false)
+    test_cli_example("cli", "wasi:cli/command@0.2.0", "Hello, world!\n")
 }
 
 #[test]
 fn cli_p3_example() -> anyhow::Result<()> {
-    test_cli_example("cli-p3", "wasi:cli/command@0.3.0", "Hello, world!\n", false)
+    test_cli_example("cli-p3", "wasi:cli/command@0.3.0", "Hello, world!\n")
 }
 
 #[test]
@@ -153,16 +158,10 @@ thread `b` finished
 thread `c` finished
 joined all threads
 "#,
-        true,
     )
 }
 
-fn test_cli_example(
-    name: &str,
-    world: &str,
-    stdout: &'static str,
-    threading: bool,
-) -> anyhow::Result<()> {
+fn test_cli_example(name: &str, world: &str, stdout: &'static str) -> anyhow::Result<()> {
     let dir = tempfile::tempdir()?;
     fs_extra::copy_items(
         &[format!("./examples/{name}").as_str(), "./wit"],
@@ -182,9 +181,6 @@ fn test_cli_example(
         "-o",
         "cli.wasm",
     ]);
-    if threading {
-        command.arg("--target=wasm32-wasip3-threads");
-    }
     command
         .assert()
         .success()
@@ -192,16 +188,15 @@ fn test_cli_example(
 
     let mut command = Command::new("wasmtime");
     command.current_dir(&path).arg("run");
-    if threading {
-        command.arg("-Wcomponent-model-threading");
-    }
     match world {
         "wasi:cli/command@0.2.0" => {
             // A WASIp2 component should run on hosts that don't support the
             // component model async feature.
             command.arg("-Wcomponent-model-async=n");
         }
-        "wasi:cli/command@0.3.0" => {}
+        "wasi:cli/command@0.3.0" => {
+            command.arg(WASIP3_THREADING_FLAG);
+        }
         _ => panic!("unsupported world: {world}"),
     }
     command.arg("cli.wasm");
@@ -245,15 +240,14 @@ fn test_http_example(name: &str, world: &str, port: u16) -> anyhow::Result<()> {
         .success()
         .stdout("Component built successfully\n");
 
-    let mut handle = std::process::Command::new("wasmtime")
+    let mut command = std::process::Command::new("wasmtime");
+    command
         .current_dir(&path)
-        .args([
-            "serve",
-            &format!("--addr=0.0.0.0:{port}"),
-            "-Scommon",
-            "http.wasm",
-        ])
-        .spawn()?;
+        .args(["serve", &format!("--addr=0.0.0.0:{port}"), "-Scommon"]);
+    if world.ends_with("@0.3.0") {
+        command.arg(WASIP3_THREADING_FLAG);
+    }
+    let mut handle = command.arg("http.wasm").spawn()?;
 
     let content = "’Twas brillig, and the slithy toves
         Did gyre and gimble in the wabe:
@@ -327,6 +321,7 @@ fn matrix_math_example() -> anyhow::Result<()> {
         .current_dir(&path)
         .args([
             "run",
+            WASIP3_THREADING_FLAG,
             "matrix-math.wasm",
             "[[1, 2], [4, 5], [6, 7]]",
             "[[1, 2, 3], [4, 5, 6]]",
@@ -367,7 +362,7 @@ fn sandbox_example() -> anyhow::Result<()> {
 
     Command::new(venv_path(&path).join("pip"))
         .current_dir(&path)
-        .args(["install", "wasmtime==48.0.0"])
+        .args(["install", "wasmtime==51.0.0"])
         .assert()
         .success();
 
@@ -419,14 +414,15 @@ fn test_tcp_example(name: &str, world: &str) -> anyhow::Result<()> {
     let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     let port = listener.local_addr()?.port();
 
-    let tcp_handle = std::process::Command::new("wasmtime")
+    let mut command = std::process::Command::new("wasmtime");
+    command
         .current_dir(&path)
-        .args([
-            "run",
-            "-Sinherit-network",
-            "tcp.wasm",
-            &format!("127.0.0.1:{port}"),
-        ])
+        .args(["run", "-Sinherit-network"]);
+    if world.ends_with("@0.3.0") {
+        command.arg(WASIP3_THREADING_FLAG);
+    }
+    let tcp_handle = command
+        .args(["tcp.wasm", &format!("127.0.0.1:{port}")])
         .stdout(Stdio::piped())
         .spawn()?;
 

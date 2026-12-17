@@ -215,12 +215,11 @@ pub struct Componentize {
     /// `wasm32-wasip3` will be used; otherwise `wasm32-wasip2` will be used.
     /// This option overrides that selection.
     ///
-    /// A value of `wasm32-wasip3-threads` is also currently accepted, in which
-    /// case the Component Model cooperative multithreading feature will be
-    /// used.  That feature is experimental as of this writing; once it is
-    /// stablized, `componentize-py` will enable multithreading by default for
-    /// the `wasm32-wasip3` target, and the `wasm32-wasip3-threads` target will
-    /// be simply become an alias for `wasm32-wasip3`.
+    /// Note that the `wasm32-wasip3` target always includes support for the
+    /// Component Model cooperative multithreading feature, which the libc uses
+    /// internally even for single-threaded programs, so hosts must enable that
+    /// feature (e.g. `wasmtime run -Wcomponent-model-threading`) to run
+    /// components built for `wasm32-wasip3`.
     #[arg(long)]
     pub target: Option<String>,
 }

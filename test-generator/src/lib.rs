@@ -351,7 +351,7 @@ fn rust_type_name(ty: &Type) -> String {
             format!("Vec<{}>", rust_type_name(ty))
         }
         Type::Map(k, v) => {
-            format!("HashMap<{}, {}>", rust_type_name(k), rust_type_name(v))
+            format!("BTreeMap<{}, {}>", rust_type_name(k), rust_type_name(v))
         }
     }
 }
@@ -582,7 +582,7 @@ fn strategy(ty: &Type, max_list_size: usize) -> String {
         }
         Type::Map(k, v) => {
             format!(
-                "proptest::collection::hash_map({}, {}, 0..{max_list_size}.max(1))",
+                "proptest::collection::btree_map({}, {}, 0..{max_list_size}.max(1))",
                 strategy(k, max_list_size / 2),
                 strategy(v, max_list_size / 2)
             )
@@ -854,7 +854,7 @@ use {{
         component::{{Instance, InstancePre, Linker, TypedFunc, HasSelf}},
         Store,
     }},
-    std::collections::{{HashMap, BTreeMap}},
+    std::collections::BTreeMap,
 }};
 
 wasmtime::component::bindgen!({{

@@ -11,16 +11,16 @@ run a Python-based component targetting version `0.3.0` of the [wasi-cli]
 
 ## Prerequisites
 
-* `Wasmtime` 46.0.0
+* `Wasmtime` 51.0.1
 * `componentize-py` 0.26.0
 * A clone of the `componentize-py` Git repo, with the v0.26.0 tag checked out
 
 Below, we use [Rust](https://rustup.rs/)'s `cargo` to install `Wasmtime`.  If
 you don't have `cargo`, you can download and install from
-https://github.com/bytecodealliance/wasmtime/releases/tag/v43.0.0.
+https://github.com/bytecodealliance/wasmtime/releases/tag/v51.0.1.
 
 ```
-cargo install --version 46.0.0 wasmtime-cli
+cargo install --version 51.0.1 wasmtime-cli
 pip install componentize-py==0.26.0
 git clone -b v0.26.0 https://github.com/bytecodealliance/componentize-py
 cd componentize-py/examples/tcp-p3
@@ -39,7 +39,7 @@ Now, build and run the example, using the same port you gave to `netcat`.
 
 ```
 componentize-py -d ../../wit -w wasi:cli/command@0.3.0 componentize app -o tcp.wasm
-wasmtime run -Sp3 -Sinherit-network -Wcomponent-model-async tcp.wasm 127.0.0.1:3456
+wasmtime run -Sp3 -Sinherit-network -Wcomponent-model-async -Wcomponent-model-threading tcp.wasm 127.0.0.1:3456
 ```
 
 The program will open a TCP connection, send a message, and wait to receive a

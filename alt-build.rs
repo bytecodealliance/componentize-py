@@ -22,7 +22,6 @@ fn main() {
         "libc++abi.so.zst",
         "libunwind.so.zst",
         "libc.so.zst",
-        "threads/libc.so.zst",
         "libcomponentize_py_runtime.so.zst",
         "libpython3.15.so.zst",
         "libwasi-emulated-getpid.so.zst",

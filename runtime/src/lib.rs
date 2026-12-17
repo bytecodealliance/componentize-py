@@ -32,10 +32,9 @@ use {
     },
     std::{
         alloc::{self, Layout},
-        cell::Cell,
         iter,
         marker::PhantomData,
-        mem, ptr, slice, str,
+        mem, slice, str,
         sync::Once,
     },
     wit_dylib_ffi::{
@@ -267,7 +266,11 @@ fn drop_resource(_module: &Bound<PyModule>, index: usize, handle: u32) -> PyResu
 
 #[cfg(feature = "async")]
 mod async_ {
-    use {super::*, pyo3::exceptions::PyMemoryError};
+    use {
+        super::*,
+        pyo3::exceptions::PyMemoryError,
+        std::{ffi::c_void, ptr},
+    };
 
     const RETURN_CODE_BLOCKED: u32 = 0xFFFF_FFFF;
     const RETURN_CODE_COMPLETED: u32 = 0x0;
@@ -444,41 +447,75 @@ mod async_ {
         unsafe { waitable_join(waitable, set) }
     }
 
+    /// Per-task state for an in-progress async export call.
+    ///
+    /// As of WASI-SDK 35 (specifically
+    /// https://github.com/WebAssembly/wasi-libc/pull/884), all Component Model
+    /// tasks share the same thread-local storage block, so we can't use thread
+    /// locals to track state which is specific to a given task.  Instead, we
+    /// allocate one of these per task and store a pointer to it using
+    /// `__wasilibc_task_context_{get,set}`, which wasi-libc saves and restores
+    /// across task suspension points.
+    pub struct TaskState {
+        pub gil_state: Option<ffi::PyGILState_STATE>,
+        pub thread_state: *mut ffi::PyThreadState,
+        /// Opaque state owned by `componentize_py_async_support`; see
+        /// `context_get` and `context_set`.
+        pub python_state: Option<Py<PyAny>>,
+    }
+
+    unsafe extern "C" {
+        fn __wasilibc_task_context_get() -> *mut c_void;
+        fn __wasilibc_task_context_set(ctx: *mut c_void);
+    }
+
+    /// Get the current task's state, allocating it if necessary.
+    pub fn task_state() -> &'static mut TaskState {
+        unsafe {
+            let mut state = __wasilibc_task_context_get().cast::<TaskState>();
+            if state.is_null() {
+                state = Box::into_raw(Box::new(TaskState {
+                    gil_state: None,
+                    thread_state: ptr::null_mut(),
+                    python_state: None,
+                }));
+                __wasilibc_task_context_set(state.cast());
+            }
+            &mut *state
+        }
+    }
+
+    /// Remove and return the current task's state, if any.
+    ///
+    /// The caller must hold the GIL when dropping the result.
+    pub fn take_task_state() -> Option<Box<TaskState>> {
+        unsafe {
+            let state = __wasilibc_task_context_get().cast::<TaskState>();
+            if state.is_null() {
+                None
+            } else {
+                __wasilibc_task_context_set(ptr::null_mut());
+                Some(Box::from_raw(state))
+            }
+        }
+    }
+
     #[pyo3::pyfunction]
     fn context_set(value: Bound<PyAny>) {
-        #[link(wasm_import_module = "$root")]
-        unsafe extern "C" {
-            #[link_name = "[context-set-0]"]
-            pub fn context_set(value: u32);
-        }
-
-        unsafe {
-            context_set(if value.is_none() {
-                0
-            } else {
-                u32::try_from(value.into_ptr() as usize).unwrap()
-            })
-        }
+        task_state().python_state = if value.is_none() {
+            None
+        } else {
+            Some(value.unbind())
+        };
     }
 
     #[pyo3::pyfunction]
     #[pyo3(pass_module)]
     fn context_get<'a>(module: Bound<'a, PyModule>) -> Bound<'a, PyAny> {
-        #[link(wasm_import_module = "$root")]
-        unsafe extern "C" {
-            #[link_name = "[context-get-0]"]
-            pub fn context_get() -> u32;
-        }
-        unsafe {
-            let value = context_get();
-            if value == 0 {
-                module.py().None().into_bound(module.py())
-            } else {
-                Bound::from_owned_ptr(
-                    module.py(),
-                    usize::try_from(value).unwrap() as *mut pyo3::ffi::PyObject,
-                )
-            }
+        let py = module.py();
+        match &task_state().python_state {
+            Some(value) => value.clone_ref(py).into_bound(py),
+            None => py.None().into_bound(py),
         }
     }
 
@@ -1350,18 +1387,25 @@ impl MyInterpreter {
         });
 
         if result == CALLBACK_CODE_EXIT {
+            #[cfg(feature = "async")]
+            if async_ {
+                Python::attach(|_| drop(async_::take_task_state()));
+            }
             unsafe { ffi::PyGILState_Release(gil_state) };
         } else {
-            THREAD_STATE.with(|v| {
-                v.set((Some(gil_state), unsafe { ffi::PyEval_SaveThread() }));
-            });
+            #[cfg(feature = "async")]
+            {
+                let state = async_::task_state();
+                state.gil_state = Some(gil_state);
+                state.thread_state = unsafe { ffi::PyEval_SaveThread() };
+            }
+            #[cfg(not(feature = "async"))]
+            unreachable!()
         }
 
         result
     }
 }
-
-std::thread_local!(static THREAD_STATE: Cell<(Option<ffi::PyGILState_STATE>, *mut ffi::PyThreadState)> = const { Cell::new((None, ptr::null_mut())) } );
 
 impl Interpreter for MyInterpreter {
     type CallCx<'a> = MyCall<'a>;
@@ -1393,11 +1437,11 @@ impl Interpreter for MyInterpreter {
     fn export_async_callback(event0: u32, event1: u32, event2: u32) -> u32 {
         #[cfg(feature = "async")]
         {
-            let gil_state = THREAD_STATE.with(|v| {
-                let (gil_state, thread_state) = v.get();
-                unsafe { ffi::PyEval_RestoreThread(thread_state) };
-                gil_state
-            });
+            let gil_state = {
+                let state = async_::task_state();
+                unsafe { ffi::PyEval_RestoreThread(state.thread_state) };
+                state.gil_state
+            };
 
             let result = Python::attach(|py| {
                 async_::CALLBACK
@@ -1410,11 +1454,10 @@ impl Interpreter for MyInterpreter {
             });
 
             if result == CALLBACK_CODE_EXIT {
+                Python::attach(|_| drop(async_::take_task_state()));
                 unsafe { ffi::PyGILState_Release(gil_state.unwrap()) };
             } else {
-                THREAD_STATE.with(|v| {
-                    v.set((gil_state, unsafe { ffi::PyEval_SaveThread() }));
-                });
+                async_::task_state().thread_state = unsafe { ffi::PyEval_SaveThread() };
             }
 
             result

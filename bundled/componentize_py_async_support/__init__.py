@@ -10,7 +10,6 @@ import asyncio
 import componentize_py_runtime
 import subprocess
 
-from threading import local
 from os import PathLike
 from socket import AddressFamily, AddressInfo, SocketKind, socket
 from concurrent.futures import Executor
@@ -446,8 +445,6 @@ async def _return_result(export_index: int, borrows: int, coroutine: Any) -> Non
     assert _future_state.get().pending_count > 0
     _future_state.get().pending_count -= 1
 
-_thread_local = local()
-
 def first_poll(export_index: int, borrows: int, coroutine: Any) -> int:
     """Internal function called by generated code for exported functions.
 
@@ -476,7 +473,7 @@ def _poll(future_state: _FutureState) -> int:
     else:
         waitable_set = future_state.waitable_set
         assert waitable_set is not None
-        _thread_local.state = future_state
+        componentize_py_runtime.context_set(future_state)
         return _CallbackCode.WAIT | (waitable_set << 4)
 
 def callback(event0: int, event1: int, event2: int) -> int:
@@ -485,8 +482,8 @@ def callback(event0: int, event1: int, event2: int) -> int:
     This is not meant to be called by application code.
 
     """
-    future_state = _thread_local.state
-    _thread_local.state = None
+    future_state = componentize_py_runtime.context_get()
+    componentize_py_runtime.context_set(None)
 
     match event0:
         case _Event.NONE:
