@@ -39,7 +39,7 @@ cargo test --release
 By default, `build.rs` will download and use pre-built WASI-SDK and Cpython
 binaries.  If you'd like to supply your own version of WASI-SDK and use it to
 build CPython from source, install
-[WASI-SDK](https://github.com/WebAssembly/wasi-sdk/releases) 34 or later, then
+[WASI-SDK](https://github.com/WebAssembly/wasi-sdk/releases) 35 or later, then
 run:
 
 ```shell

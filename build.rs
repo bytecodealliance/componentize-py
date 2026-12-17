@@ -20,7 +20,7 @@ use {
 const DEBUG_RUNTIME: bool = false;
 const STRIP_RUNTIME: bool = !DEBUG_RUNTIME;
 const ZSTD_COMPRESSION_LEVEL: i32 = if DEBUG_RUNTIME { 0 } else { 19 };
-const DEFAULT_SDK_VERSION: &str = "34";
+const DEFAULT_SDK_VERSION: &str = "35";
 
 // SQLite version to build - 3.51.2 (latest as of Jan 2026)
 const SQLITE_VERSION: &str = "3510200";
@@ -40,7 +40,7 @@ const CPYTHON_SOURCE_TARBALL_URL: &str =
     "https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tgz";
 const CPYTHON_SOURCE_TARBALL_BASE_DIR: &str = "Python-3.15.2";
 
-const CPYTHON_BINARY_TARBALL_URL: &str = "https://github.com/dicej/cpython/releases/download/v3.15.2-wasi-sdk-34/cpython-v3.15.2-wasi-sdk-34.tar.zst";
+const CPYTHON_BINARY_TARBALL_URL: &str = "https://github.com/ricochet/cpython/releases/download/v3.15.2-wasi-sdk-35/cpython-v3.15.2-wasi-sdk-35.tar.zst";
 
 static TARGETS: &[&str] = &["wasip2", "wasip3"];
 
@@ -128,18 +128,14 @@ fn find_wasi_sdk(out_dir: &Path) -> Result<PathBuf> {
             None => DEFAULT_SDK_VERSION.to_string(),
         };
         // same as the github release pipeline, allow overriding source repo
-        //
-        // TODO: switch back to upstream release once Wasm exceptions + shared
-        // library support has been merged and released.
-        let suffix = "-shared-library-exceptions";
-        let source = env::var("WASI_SDK_SOURCE").unwrap_or("dicej".to_string());
+        let source = env::var("WASI_SDK_SOURCE").unwrap_or("WebAssembly".to_string());
         // Wasi-sdk currently releases for x86_64 and arm64 linux, macos, and windows
         let (arch, os) = match (env::consts::ARCH, env::consts::OS) {
             pair @ ("x86_64", "linux" | "windows" | "macos") => pair,
             ("aarch64", os @ ("linux" | "windows" | "macos")) => ("arm64", os),
             _ => bail!("Unsupported platform for automatic wasi-sdk download: {} {}", env::consts::ARCH, env::consts::OS),
         };
-        Ok(format!("https://github.com/{source}/wasi-sdk/releases/download/wasi-sdk-{version}{suffix}/wasi-sdk-{version}.0{suffix}-{arch}-{os}.tar.gz"))
+        Ok(format!("https://github.com/{source}/wasi-sdk/releases/download/wasi-sdk-{version}/wasi-sdk-{version}.0-{arch}-{os}.tar.gz"))
     })?;
 
     // get the filename from the url
@@ -188,15 +184,12 @@ fn package_all_the_things(out_dir: &Path) -> Result<()> {
             &cpython_wasi_dir,
         )?;
 
-        let threads = if target == "wasip3" {
-            "experimental-coop-threads/"
-        } else {
-            ""
-        };
-
         let default_dir = &format!("share/wasi-sysroot/lib/wasm32-{target}");
         let exceptions_dir = &format!("share/wasi-sysroot/lib/wasm32-{target}/eh");
-        let threads_dir = &format!("share/wasi-sysroot/{threads}lib/wasm32-{target}");
+        // As of WASI-SDK 35, cooperative threads are enabled in the default
+        // `wasm32-wasip3` libc rather than in a separate
+        // `experimental-coop-threads` sysroot.
+        let threads_dir = default_dir;
 
         let libraries = [
             (default_dir, "libc.so"),
