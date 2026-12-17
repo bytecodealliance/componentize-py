@@ -10,7 +10,7 @@ within a guest component.
 
 ## Prerequisites
 
-* `wasmtime` 48.0.0 or later
+* `wasmtime` 51.0.1 or later
 * `componentize-py` 0.26.0
 * A clone of the `componentize-py` Git repo, with the v0.26.0 tag checked out
 * `NumPy`, built for WASI
@@ -20,10 +20,10 @@ not yet publish WASI builds.
 
 Below, we use [Rust](https://rustup.rs/)'s `cargo` to install `Wasmtime`.  If
 you don't have `cargo`, you can download and install from
-https://github.com/bytecodealliance/wasmtime/releases/tag/v48.0.0.
+https://github.com/bytecodealliance/wasmtime/releases/tag/v51.0.1.
 
 ```
-cargo install --version 48.0.0 wasmtime-cli
+cargo install --version 51.0.1 wasmtime-cli
 pip install componentize-py==0.26.0
 git clone -b v0.26.0 https://github.com/bytecodealliance/componentize-py
 cd componentize-py/examples/matrix-math

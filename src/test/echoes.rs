@@ -3,7 +3,7 @@ use {
     anyhow::Result,
     once_cell::sync::Lazy,
     proptest::strategy::{Just, Strategy},
-    std::collections::HashMap,
+    std::collections::BTreeMap,
     wasmtime::{
         Store,
         component::{HasSelf, InstancePre, Linker},
@@ -139,8 +139,8 @@ impl componentize_py::test::echoes::Host for Ctx {
 
     async fn echo_map_u32_string(
         &mut self,
-        v: HashMap<u32, String>,
-    ) -> wasmtime::Result<HashMap<u32, String>> {
+        v: BTreeMap<u32, String>,
+    ) -> wasmtime::Result<BTreeMap<u32, String>> {
         Ok(v)
     }
 
@@ -759,7 +759,7 @@ fn list_f64s() -> Result<()> {
 #[test]
 fn map_u32_strings() -> Result<()> {
     TESTER.all_eq(
-        &proptest::collection::hash_map(
+        &proptest::collection::btree_map(
             proptest::num::u32::ANY,
             &proptest::string::string_regex(".*")?,
             0..MAX_SIZE,
@@ -768,10 +768,7 @@ fn map_u32_strings() -> Result<()> {
             Ok(runtime.block_on(
                 instance
                     .componentize_py_test_echoes()
-                    .call_echo_map_u32_string(
-                        store,
-                        v.iter().map(|(k, v)| (*k, v.as_str())).collect(),
-                    ),
+                    .call_echo_map_u32_string(store, &v),
             )?)
         },
     )
