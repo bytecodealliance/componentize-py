@@ -215,6 +215,12 @@ pub struct Componentize {
     /// `wasm32-wasip3` will be used; otherwise `wasm32-wasip2` will be used.
     /// This option overrides that selection.
     ///
+    /// Note that, as of WASI-SDK 35, the `wasm32-wasip3` libc uses the
+    /// Component Model cooperative multithreading feature internally even for
+    /// single-threaded programs, so hosts must enable that feature (e.g.
+    /// `wasmtime run -Wcomponent-model-threading`) to run components built for
+    /// `wasm32-wasip3`.
+    ///
     /// A value of `wasm32-wasip3-threads` is also currently accepted, in which
     /// case the Component Model cooperative multithreading feature will be
     /// used.  That feature is experimental as of this writing; once it is

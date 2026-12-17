@@ -10,16 +10,16 @@ run a Python-based component targetting version `0.3.0` of the [wasi-http]
 
 ## Prerequisites
 
-* `Wasmtime` 46.0.0
+* `Wasmtime` 48.0.0
 * `componentize-py` 0.26.0
 * A clone of the `componentize-py` Git repo, with the v0.26.0 tag checked out
 
 Below, we use [Rust](https://rustup.rs/)'s `cargo` to install `Wasmtime`.  If
 you don't have `cargo`, you can download and install from
-https://github.com/bytecodealliance/wasmtime/releases/tag/v46.0.0.
+https://github.com/bytecodealliance/wasmtime/releases/tag/v48.0.0.
 
 ```
-cargo install --version 46.0.0 wasmtime-cli
+cargo install --version 48.0.0 wasmtime-cli
 pip install componentize-py==0.26.0
 git clone -b v0.26.0 https://github.com/bytecodealliance/componentize-py
 cd componentize-py/examples/http-p3
@@ -31,7 +31,7 @@ First, build the app and run it:
 
 ```
 componentize-py -d ../../wit -w wasi:http/service@0.3.0 componentize app -o http.wasm
-wasmtime serve -Scommon http.wasm
+wasmtime serve -Scommon -Wcomponent-model-threading http.wasm
 ```
 
 Then, in another terminal, use cURL to send a request to the app:
