@@ -77,15 +77,9 @@ impl WasiView for Ctx {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Multithreading {
-    Enabled,
-    Disabled,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Target {
     Wasip2,
-    Wasip3(Multithreading),
+    Wasip3,
 }
 
 impl FromStr for Target {
@@ -94,11 +88,10 @@ impl FromStr for Target {
     fn from_str(s: &str) -> anyhow::Result<Self> {
         Ok(match s {
             "wasm32-wasip2" => Target::Wasip2,
-            "wasm32-wasip3" => Target::Wasip3(Multithreading::Disabled),
-            "wasm32-wasip3-threads" => Target::Wasip3(Multithreading::Enabled),
+            "wasm32-wasip3" => Target::Wasip3,
             _ => bail!(
                 "unrecognized target: `{s}`; \
-                 expected `wasm32-wasip2`, `wasm32-wasip3`, or `wasm32-wasip3-threads`"
+                 expected `wasm32-wasip2` or `wasm32-wasip3`"
             ),
         })
     }
@@ -803,7 +796,7 @@ impl ComponentGenerator<'_> {
                 });
 
             if need_async || has_wasip3_world {
-                Target::Wasip3(Multithreading::Disabled)
+                Target::Wasip3
             } else {
                 Target::Wasip2
             }
@@ -817,7 +810,7 @@ impl ComponentGenerator<'_> {
                 async_: Default::default(),
                 stack_pointer: match target {
                     Target::Wasip2 => wit_dylib::StackPointer::Global,
-                    Target::Wasip3(_) => wit_dylib::StackPointer::TaskContext,
+                    Target::Wasip3 => wit_dylib::StackPointer::TaskContext,
                 },
             }),
         );

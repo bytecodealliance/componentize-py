@@ -136,12 +136,12 @@ fn remote_intersector_preserves_local_default_target() -> anyhow::Result<()> {
 
 #[test]
 fn cli_example() -> anyhow::Result<()> {
-    test_cli_example("cli", "wasi:cli/command@0.2.0", "Hello, world!\n", false)
+    test_cli_example("cli", "wasi:cli/command@0.2.0", "Hello, world!\n")
 }
 
 #[test]
 fn cli_p3_example() -> anyhow::Result<()> {
-    test_cli_example("cli-p3", "wasi:cli/command@0.3.0", "Hello, world!\n", false)
+    test_cli_example("cli-p3", "wasi:cli/command@0.3.0", "Hello, world!\n")
 }
 
 #[test]
@@ -158,16 +158,10 @@ thread `b` finished
 thread `c` finished
 joined all threads
 "#,
-        true,
     )
 }
 
-fn test_cli_example(
-    name: &str,
-    world: &str,
-    stdout: &'static str,
-    threading: bool,
-) -> anyhow::Result<()> {
+fn test_cli_example(name: &str, world: &str, stdout: &'static str) -> anyhow::Result<()> {
     let dir = tempfile::tempdir()?;
     fs_extra::copy_items(
         &[format!("./examples/{name}").as_str(), "./wit"],
@@ -187,9 +181,6 @@ fn test_cli_example(
         "-o",
         "cli.wasm",
     ]);
-    if threading {
-        command.arg("--target=wasm32-wasip3-threads");
-    }
     command
         .assert()
         .success()

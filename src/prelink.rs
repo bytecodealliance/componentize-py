@@ -14,9 +14,7 @@ use tar::Archive;
 use tempfile::TempDir;
 use zstd::Decoder;
 
-use crate::{
-    ComponentizePyConfig, ConfigContext, Library, Multithreading, RawComponentizePyConfig, Target,
-};
+use crate::{ComponentizePyConfig, ConfigContext, Library, RawComponentizePyConfig, Target};
 
 static NATIVE_EXTENSION_SUFFIXES: &[&str] = &[".cpython-315-wasm32-wasi.so", ".abi3.so"];
 
@@ -143,7 +141,7 @@ pub fn bundled_libraries(target: Target) -> Result<Vec<Library>> {
                 dl_openable: false,
             },
         ],
-        Target::Wasip3(multithreading) => vec![
+        Target::Wasip3 => vec![
             Library {
                 name: "libcomponentize_py_runtime.so".into(),
                 module: zstd::decode_all(Cursor::new(include_bytes!(concat!(
@@ -162,15 +160,10 @@ pub fn bundled_libraries(target: Target) -> Result<Vec<Library>> {
             },
             Library {
                 name: "libc.so".into(),
-                module: zstd::decode_all(Cursor::new(match multithreading {
-                    Multithreading::Enabled => {
-                        include_bytes!(concat!(env!("OUT_DIR"), "/wasip3/threads/libc.so.zst"))
-                            as &[_]
-                    }
-                    Multithreading::Disabled => {
-                        include_bytes!(concat!(env!("OUT_DIR"), "/wasip3/libc.so.zst"))
-                    }
-                }))?,
+                module: zstd::decode_all(Cursor::new(include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/wasip3/libc.so.zst"
+                ))))?,
                 dl_openable: false,
             },
             Library {

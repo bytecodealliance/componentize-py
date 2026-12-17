@@ -70,7 +70,6 @@ fn stubs_for_clippy(out_dir: &Path) -> Result<()> {
         "libcomponentize_py_runtime.so.zst",
         "libpython3.15.so.zst",
         "libc.so.zst",
-        "threads/libc.so.zst",
         "libwasi-emulated-mman.so.zst",
         "libwasi-emulated-process-clocks.so.zst",
         "libwasi-emulated-getpid.so.zst",
@@ -186,10 +185,6 @@ fn package_all_the_things(out_dir: &Path) -> Result<()> {
 
         let default_dir = &format!("share/wasi-sysroot/lib/wasm32-{target}");
         let exceptions_dir = &format!("share/wasi-sysroot/lib/wasm32-{target}/eh");
-        // As of WASI-SDK 35, cooperative threads are enabled in the default
-        // `wasm32-wasip3` libc rather than in a separate
-        // `experimental-coop-threads` sysroot.
-        let threads_dir = default_dir;
 
         let libraries = [
             (default_dir, "libc.so"),
@@ -205,15 +200,6 @@ fn package_all_the_things(out_dir: &Path) -> Result<()> {
         for (dir, library) in libraries {
             compress(&wasi_sdk.join(dir), library, &library_dir, true)?;
         }
-
-        let threads_library_dir = library_dir.join("threads");
-        fs::create_dir_all(&threads_library_dir)?;
-        compress(
-            &wasi_sdk.join(threads_dir),
-            "libc.so",
-            &threads_library_dir,
-            true,
-        )?;
 
         compress(&cpython_wasi_dir, "libpython3.15.so", &library_dir, true)?;
     }

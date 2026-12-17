@@ -2236,7 +2236,7 @@ world stub-p3 {
             intersect_world: None,
             registry_config: None,
             default_registries: false,
-            target: Some(crate::Target::Wasip3(crate::Multithreading::Disabled)),
+            target: Some(crate::Target::Wasip3),
         }
         .generate(),
     )?;

@@ -28,7 +28,7 @@ cd componentize-py/examples/multithreading
 ## Running the demo
 
 ```
-componentize-py -d ../../wit -w wasi:cli/command@0.3.0 componentize --target wasm32-wasip3-threads app -o app.wasm
+componentize-py -d ../../wit -w wasi:cli/command@0.3.0 componentize app -o app.wasm
 wasmtime run -Wcomponent-model-threading app.wasm
 ```
 
