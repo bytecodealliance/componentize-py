@@ -128,11 +128,17 @@ fn find_wasi_sdk(out_dir: &Path) -> Result<PathBuf> {
         };
         // same as the github release pipeline, allow overriding source repo
         let source = env::var("WASI_SDK_SOURCE").unwrap_or("WebAssembly".to_string());
-        // Wasi-sdk currently releases for x86_64 and arm64 linux, macos, and windows
+        // Wasi-sdk currently releases for x86_64 and arm64 linux, macos, and windows,
+        // as well as riscv64 linux
         let (arch, os) = match (env::consts::ARCH, env::consts::OS) {
             pair @ ("x86_64", "linux" | "windows" | "macos") => pair,
             ("aarch64", os @ ("linux" | "windows" | "macos")) => ("arm64", os),
-            _ => bail!("Unsupported platform for automatic wasi-sdk download: {} {}", env::consts::ARCH, env::consts::OS),
+            pair @ ("riscv64", "linux") => pair,
+            _ => bail!(
+                "Unsupported platform for automatic wasi-sdk download: {} {}",
+                env::consts::ARCH,
+                env::consts::OS
+            ),
         };
         Ok(format!("https://github.com/{source}/wasi-sdk/releases/download/wasi-sdk-{version}/wasi-sdk-{version}.0-{arch}-{os}.tar.gz"))
     })?;
@@ -471,19 +477,24 @@ fn run(command: &mut Command) -> Result<Vec<u8>> {
 
 fn make_pyo3_config(target: &str, repo_dir: &Path) -> Result<()> {
     let out_dir = env::var("OUT_DIR")?;
-    let mut cpython_wasi_dir = repo_dir.join("cpython/builddir").join(target);
-    let mut cygpath = Command::new("cygpath");
-    cygpath.arg("-w").arg(&cpython_wasi_dir);
-    if let Ok(output) = cygpath.output() {
-        if output.status.success() {
-            cpython_wasi_dir = PathBuf::from(String::from_utf8(output.stdout)?.trim());
+    let cpython_wasi_dir = repo_dir.join("cpython/builddir").join(target);
+    #[cfg(target_os = "windows")]
+    let cpython_wasi_dir = {
+        let mut cygpath = Command::new("cygpath");
+        cygpath.arg("-w").arg(&cpython_wasi_dir);
+        if let Ok(output) = cygpath.output() {
+            if output.status.success() {
+                PathBuf::from(String::from_utf8(output.stdout)?.trim())
+            } else {
+                panic!(
+                    "cygpath failed: {}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+            }
         } else {
-            panic!(
-                "cygpath failed: {}",
-                String::from_utf8_lossy(&output.stderr)
-            );
+            cpython_wasi_dir
         }
-    }
+    };
 
     let mut pyo3_config = fs::read_to_string(repo_dir.join("pyo3-config.txt"))?;
     writeln!(

@@ -46,6 +46,17 @@ jobs:
               targetDir: "target/aarch64-unknown-linux-gnu/release",
             }
           - {
+              os: "ubuntu-latest",
+              arch: "riscv64",
+              maturin_target: "riscv64",
+              manylinux: "2_39",
+              wasiSDK: "x86_64-linux",
+              extension: "",
+              buildArgs: "--target riscv64gc-unknown-linux-gnu",
+              target: "riscv64gc-unknown-linux-gnu",
+              targetDir: "target/riscv64gc-unknown-linux-gnu/release",
+            }
+          - {
               os: "macos-latest",
               arch: "amd64",
               maturin_target: "x86_64",
@@ -118,7 +129,7 @@ jobs:
         with:
           target: ${{ matrix.config.maturin_target }}
           args: --release --out dist --features pyo3
-          manylinux: 2_28
+          manylinux: ${{ matrix.config.manylinux || '2_28' }}
           before-script-linux: |
             rustup target add wasm32-wasip2 wasm32-wasip3
 
@@ -129,6 +140,14 @@ jobs:
           sudo apt install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
           echo '[target.aarch64-unknown-linux-gnu]' >> ${HOME}/.cargo/config.toml
           echo 'linker = "aarch64-linux-gnu-gcc"' >> ${HOME}/.cargo/config.toml
+
+      - name: Set up cross-compiled linux riscv64 build
+        if: matrix.config.target == 'riscv64gc-unknown-linux-gnu'
+        run: |
+          sudo apt update
+          sudo apt install -y gcc-riscv64-linux-gnu g++-riscv64-linux-gnu
+          echo '[target.riscv64gc-unknown-linux-gnu]' >> ${HOME}/.cargo/config.toml
+          echo 'linker = "riscv64-linux-gnu-gcc"' >> ${HOME}/.cargo/config.toml
 
       - name: Build
         shell: bash
