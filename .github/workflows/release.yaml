@@ -49,7 +49,7 @@ jobs:
               os: "ubuntu-latest",
               arch: "riscv64",
               maturin_target: "riscv64",
-              manylinux: "2_39",
+              manylinux: "2_31",
               wasiSDK: "x86_64-linux",
               extension: "",
               buildArgs: "--target riscv64gc-unknown-linux-gnu",
